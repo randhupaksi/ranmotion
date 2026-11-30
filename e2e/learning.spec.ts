@@ -1,6 +1,14 @@
 import { test, expect } from '@playwright/test'
 import { getPracticeLesson, practiceLessons } from '../src/data/curriculum'
 
+async function loadLessonEditor(page: import('@playwright/test').Page) {
+  await page.locator('.lesson-header h1').waitFor({ state: 'visible' })
+  const section = page.locator('.deferred-motion-lab')
+  await expect(section).toBeVisible()
+  await section.scrollIntoViewIfNeeded()
+  await expect(page.locator('.cm-content').first()).toBeVisible()
+}
+
 test('a new learner can complete a challenge, persist progress, and switch language in place', async ({
   page,
 }) => {
@@ -32,6 +40,7 @@ test('a new learner can complete a challenge, persist progress, and switch langu
   await page.getByRole('button', { name: 'Tandai selesai', exact: true }).click()
   await page.locator('.lesson-pagination').getByRole('link').last().click()
   await expect(page).toHaveURL(/learn\/orientation/)
+  await loadLessonEditor(page)
   await page.getByRole('button', { name: 'Periksa tantangan', exact: true }).click()
   await expect(page.getByText('Jalankan kode terbarumu dahulu.', { exact: true })).toBeVisible()
   await page.locator('.cm-content').fill(getPracticeLesson('orientation')!.solution)
@@ -54,6 +63,7 @@ test('a new learner can complete a challenge, persist progress, and switch langu
   await expect(page.getByRole('button', { name: 'Tandai selesai', exact: true })).toBeEnabled()
   await page.getByRole('button', { name: 'Tandai pelajaran selesai', exact: true }).click()
   await page.reload()
+  await loadLessonEditor(page)
   await expect(page.getByRole('button', { name: 'Pelajaran selesai', exact: true })).toBeDisabled()
   await expect(page.locator('.cm-content')).toContainText('240')
   await page.getByRole('button', { name: /Switch to English/ }).click()
@@ -112,6 +122,7 @@ test('a challenge on its own page keeps lesson progress and the resume point unt
 for (const lesson of practiceLessons) {
   test(`real GSAP preview and challenge: ${lesson.id}`, async ({ page }) => {
     await page.goto(`/learn/${lesson.id}`)
+    await loadLessonEditor(page)
     await page.getByRole('button', { name: 'Jalankan kode', exact: true }).click()
     await expect(page.getByText('Kode berhasil dijalankan', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Periksa tantangan', exact: true }).click()
@@ -145,6 +156,7 @@ for (const lesson of practiceLessons) {
 
 test('broken code stays recoverable and cannot access parent browser storage', async ({ page }) => {
   await page.goto('/learn/to')
+  await loadLessonEditor(page)
   await page.locator('.cm-content').fill('gsap.to(".box", { x: 120 ')
   await page.getByRole('button', { name: 'Jalankan kode', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('Periksa sintaks')
@@ -171,6 +183,9 @@ test('timeline scrub follows actual tracks and isolated scroll does not move the
   await page.getByRole('combobox', { name: 'MULAI DARI SEBUAH CONTOH', exact: true }).click()
   await page.getByRole('option', { name: /^Scroll sebagai playhead/ }).click()
   await expect(page).toHaveURL(/example=scrub/)
+  await expect(
+    page.getByRole('combobox', { name: 'MULAI DARI SEBUAH CONTOH', exact: true }),
+  ).toContainText('Scroll sebagai playhead')
   await page.getByRole('button', { name: 'Jalankan kode', exact: true }).click()
   await expect(page.getByText('Kode berhasil dijalankan', { exact: true })).toBeVisible()
   const slider = page.getByRole('slider', { name: 'Progres scroll', exact: true })
@@ -205,6 +220,7 @@ test('reduced motion displays a static result and search is keyboard accessible'
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/learn/to')
+  await loadLessonEditor(page)
   await page.getByRole('button', { name: 'Jalankan kode', exact: true }).click()
   await expect(page.getByText('Kode berhasil dijalankan', { exact: true })).toBeVisible()
   await expect(page.locator('.playback-controls output')).toHaveText('100%')
@@ -234,7 +250,8 @@ test('desktop and mobile pages remain within the viewport', async ({ page }) => 
     ]) {
       await page.goto(path)
       await expect(page.locator('h1')).toBeVisible()
-      if (path.includes('playground') || path === '/learn/to' || path === '/challenges/to')
+      if (path === '/learn/to') await loadLessonEditor(page)
+      else if (path.includes('playground') || path === '/challenges/to')
         await expect(page.locator('.motion-lab')).toBeVisible()
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
@@ -273,6 +290,7 @@ test('blocked storage falls back to session progress and controls edit the same 
     }
   })
   await page.goto('/learn/to')
+  await loadLessonEditor(page)
   await expect(
     page.getByText('Penyimpanan browser tidak tersedia. Progres hanya bertahan selama sesi ini.', {
       exact: true,
@@ -296,6 +314,7 @@ test('code tabs support arrow keys and the latest draft follows the learner to t
   page,
 }) => {
   await page.goto('/learn/to')
+  await loadLessonEditor(page)
   await page.getByRole('tab', { name: 'JavaScript', exact: true }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('tab', { name: 'HTML', exact: true })).toHaveAttribute(
@@ -348,6 +367,7 @@ test('a beginner can predict, inspect code, open a glossary, and compare a varia
   await expect(page.locator('.mini-glossary details[open]')).toContainText('class box')
   await page.locator('.guided-steps input').first().check()
   await expect(page.getByText('1/3 langkah dicoba', { exact: true })).toBeVisible()
+  await loadLessonEditor(page)
   await page
     .locator('.cm-content')
     .fill(getPracticeLesson('orientation')!.code.replace('duration = 1.2', 'duration = 1.8'))
@@ -408,6 +428,7 @@ test('responsive animation uses the preview viewport and honors the system motio
     .toBe(25)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/learn/reduced-motion')
+  await loadLessonEditor(page)
   const lesson = getPracticeLesson('reduced-motion')!
   await page.locator('.cm-content').fill(lesson.solution)
   await page.getByRole('button', { name: 'Jalankan kode', exact: true }).click()
@@ -427,6 +448,7 @@ test('capture representative desktop and mobile screens', async ({ page }) => {
   await page.screenshot({ path: '.artifacts/home-desktop-viewport.png' })
   await page.goto('/learn/timeline')
   await page.locator('.lesson-coach').screenshot({ path: '.artifacts/learning-coach-desktop.png' })
+  await loadLessonEditor(page)
   await page.getByRole('button', { name: 'Jalankan kode', exact: true }).click()
   await expect(page.locator('.timeline-bar')).toHaveCount(3)
   await page.getByRole('slider', { name: 'Progres animasi', exact: true }).fill('45')
@@ -446,6 +468,7 @@ test('capture representative desktop and mobile screens', async ({ page }) => {
   await page.goto('/learn/motion-path')
   await page.getByRole('tab', { name: 'Baca kodenya', exact: true }).click()
   await page.locator('.lesson-coach').screenshot({ path: '.artifacts/code-coach-mobile.png' })
+  await loadLessonEditor(page)
   await page.getByRole('button', { name: 'Jalankan kode', exact: true }).click()
   await expect(page.getByText('Kode berhasil dijalankan', { exact: true })).toBeVisible()
   await page.locator('.motion-lab').screenshot({ path: '.artifacts/motionpath-mobile.png' })

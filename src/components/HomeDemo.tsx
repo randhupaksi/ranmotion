@@ -9,6 +9,7 @@ export default function HomeDemo() {
   const box = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const tween = useRef<gsap.core.Tween | null>(null)
+  const lastProgressUpdate = useRef(0)
   const [duration, setDuration] = useState(1.2)
   const [ease, setEase] = useState('power2.out')
   const [distance, setDistance] = useState(180)
@@ -50,7 +51,14 @@ export default function HomeDemo() {
         rotation: 90,
         duration,
         ease,
-        onUpdate: () => setProgress(Math.round((tween.current?.progress() ?? 0) * 100)),
+        onUpdate: () => {
+          const now = performance.now()
+          const nextProgress = tween.current?.progress() ?? 0
+          if (now - lastProgressUpdate.current >= 50 || nextProgress >= 1) {
+            lastProgressUpdate.current = now
+            setProgress(Math.round(nextProgress * 100))
+          }
+        },
         onComplete: () => setPlaying(false),
       },
     )

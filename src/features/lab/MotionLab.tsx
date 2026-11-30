@@ -29,6 +29,15 @@ function readDraft(key: string, initial: string) {
   }
 }
 
+function saveDraft(key: string, code: string) {
+  try {
+    localStorage.setItem(key, JSON.stringify(code))
+    return true
+  } catch {
+    return false
+  }
+}
+
 export default function MotionLab({
   lesson,
   mode = 'lesson',
@@ -45,6 +54,9 @@ export default function MotionLab({
   const draftKey = `ranmotion.draft.${lesson.id}.v1`
   const comparisonKey = `${draftKey}.before-variation`
   const [code, setCode] = useState(() => readDraft(draftKey, lesson.code))
+  const latestDraft = useRef({ key: draftKey, code })
+  const scheduledDraft = useRef({ key: draftKey, code })
+  latestDraft.current = { key: draftKey, code }
   const [comparisonCode, setComparisonCode] = useState<string | null>(
     () => readDraft(comparisonKey, '') || null,
   )
@@ -75,23 +87,18 @@ export default function MotionLab({
     }
   }, [])
   useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        localStorage.setItem(draftKey, JSON.stringify(code))
-        setDraftSaved(true)
-      } catch {
-        setDraftSaved(false)
-      }
-    }, 350)
-    return () => {
-      clearTimeout(timer)
-      try {
-        localStorage.setItem(draftKey, JSON.stringify(code))
-      } catch {
-        /* Keep the in-memory draft when storage is unavailable. */
-      }
-    }
+    const changed = scheduledDraft.current.key !== draftKey || scheduledDraft.current.code !== code
+    scheduledDraft.current = { key: draftKey, code }
+    if (changed) setDraftSaved(false)
+    const timer = window.setTimeout(() => setDraftSaved(saveDraft(draftKey, code)), 350)
+    return () => window.clearTimeout(timer)
   }, [code, draftKey])
+  useEffect(
+    () => () => {
+      saveDraft(latestDraft.current.key, latestDraft.current.code)
+    },
+    [],
+  )
   useEffect(() => () => clearRunTimeout(), [clearRunTimeout])
   useEffect(() => {
     if (mode === 'lesson' && location.hash === '#challenge') {

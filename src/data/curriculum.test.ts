@@ -9,6 +9,11 @@ import {
 } from './curriculum'
 import { introStudies } from './introCurriculum'
 import { learningActivity } from './learningActivities'
+import {
+  lessonSummaries,
+  modules as summaryModules,
+  nextRecommendedSummary,
+} from './curriculumIndex'
 
 describe('curriculum integrity for a returning or new learner', () => {
   it('keeps unique addressable lessons, valid chapter order, and earlier prerequisites', () => {
@@ -27,6 +32,22 @@ describe('curriculum integrity for a returning or new learner', () => {
           `${lesson.id}: prerequisite ${id}`,
         ).toBe(true)
     }
+  })
+  it('keeps the lightweight shell index aligned with the full curriculum', () => {
+    expect(summaryModules).toEqual(modules)
+    expect(lessonSummaries).toEqual(
+      lessons.map(({ id, module, title, description, minutes, concept, format }) => ({
+        id,
+        module,
+        title,
+        description,
+        minutes,
+        concept,
+        ...(format === 'concept' ? { format } : {}),
+      })),
+    )
+    expect(nextRecommendedSummary([], 'to').id).toBe('to')
+    expect(nextRecommendedSummary(['to'], 'to').id).toBe('gsap-foundations')
   })
   it('keeps prediction answers and highlighted explanations aligned with the real starting code', () => {
     for (const lesson of practiceLessons) {

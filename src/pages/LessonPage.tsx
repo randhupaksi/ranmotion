@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,7 +12,7 @@ import {
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useApp } from '../app/AppProvider'
 import { getLesson, getModuleLessons, lessons, modules } from '../data/curriculum'
-import type { Lesson } from '../data/types'
+import type { Lesson, PracticeLesson } from '../data/types'
 import ErrorBoundary from '../components/ErrorBoundary'
 import NotFoundPage from './NotFoundPage'
 import LessonCoach, { GuidedSteps } from '../components/LessonCoach'
@@ -21,6 +21,63 @@ import SelectField from '../components/SelectField'
 import { learningActivity } from '../data/learningActivities'
 const MotionLab = lazy(() => import('../features/lab/MotionLab'))
 const ConceptStudy = lazy(() => import('../components/ConceptStudy'))
+
+function DeferredMotionLab({ lesson }: { lesson: PracticeLesson }) {
+  const { c } = useApp()
+  const section = useRef<HTMLDivElement>(null)
+  const [shouldLoad, setShouldLoad] = useState(() => window.location.hash === '#challenge')
+
+  useEffect(() => {
+    if (shouldLoad) return
+    const target = section.current
+    if (!target || !('IntersectionObserver' in window)) {
+      setShouldLoad(true)
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return
+        setShouldLoad(true)
+        observer.disconnect()
+      },
+      { rootMargin: '400px 0px' },
+    )
+    const loadForChallengeLink = () => {
+      if (window.location.hash !== '#challenge') return
+      setShouldLoad(true)
+      observer.disconnect()
+    }
+    observer.observe(target)
+    window.addEventListener('hashchange', loadForChallengeLink)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('hashchange', loadForChallengeLink)
+    }
+  }, [shouldLoad])
+
+  return (
+    <div ref={section} className="deferred-motion-lab">
+      {shouldLoad ? (
+        <Suspense
+          fallback={
+            <SectionLoadingSkeleton
+              variant="lab"
+              label={c('Menyiapkan editor dan preview', 'Getting the editor and preview ready')}
+            />
+          }
+        >
+          <MotionLab lesson={lesson} key={lesson.id} />
+        </Suspense>
+      ) : (
+        <SectionLoadingSkeleton
+          variant="lab"
+          label={c('Editor siap saat kamu mendekat', 'The editor will load as you approach')}
+        />
+      )}
+    </div>
+  )
+}
 
 function LessonSidebar({ lesson }: { lesson: Lesson }) {
   const { c, text, completed } = useApp()
@@ -214,16 +271,7 @@ function LessonContent({ lesson }: { lesson: Lesson }) {
             </Link>
           </div>
           <ErrorBoundary>
-            <Suspense
-              fallback={
-                <SectionLoadingSkeleton
-                  variant="lab"
-                  label={c('Menyiapkan editor dan preview', 'Getting the editor and preview ready')}
-                />
-              }
-            >
-              <MotionLab lesson={lesson} key={lesson.id} />
-            </Suspense>
+            <DeferredMotionLab lesson={lesson} />
           </ErrorBoundary>
         </>
       )}

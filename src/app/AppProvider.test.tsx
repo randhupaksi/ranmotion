@@ -53,4 +53,15 @@ describe('lesson and challenge progress stay separate', () => {
     expect(result.current.challenges).toEqual(['to', 'from'])
     expect(result.current.lastLesson).toBe('to')
   })
+
+  it('falls back cleanly when stored progress has an invalid shape', () => {
+    localStorage.setItem(
+      'ranmotion.progress.v1',
+      JSON.stringify({ completed: ['to', 3], challenges: [], lastLesson: null }),
+    )
+    const { result } = renderHook(() => useApp(), { wrapper })
+    expect(result.current.completed).toEqual([])
+    expect(result.current.challenges).toEqual([])
+    expect(result.current.lastLesson).toBeNull()
+  })
 })

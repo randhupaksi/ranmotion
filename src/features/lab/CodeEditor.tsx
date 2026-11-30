@@ -1,10 +1,35 @@
 import { useEffect, useId, useRef } from 'react'
-import { basicSetup } from 'codemirror'
-import { Decoration, EditorView, keymap, WidgetType } from '@codemirror/view'
+import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
+import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+import {
+  bracketMatching,
+  defaultHighlightStyle,
+  foldGutter,
+  foldKeymap,
+  HighlightStyle,
+  indentOnInput,
+  syntaxHighlighting,
+} from '@codemirror/language'
+import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
+import {
+  Decoration,
+  drawSelection,
+  dropCursor,
+  EditorView,
+  keymap,
+  WidgetType,
+} from '@codemirror/view'
+import {
+  crosshairCursor,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  highlightSpecialChars,
+  lineNumbers,
+  rectangularSelection,
+} from '@codemirror/view'
 import type { DecorationSet } from '@codemirror/view'
-import { StateEffect, StateField } from '@codemirror/state'
+import { EditorState, StateEffect, StateField } from '@codemirror/state'
 import { javascript } from '@codemirror/lang-javascript'
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { tags } from '@lezer/highlight'
 import type { LabDiagnostic } from './diagnostics'
 
@@ -98,6 +123,32 @@ const highlight = HighlightStyle.define([
   { tag: tags.propertyName, color: '#c0cfda' },
   { tag: tags.bool, color: '#e8ca94' },
 ])
+// Keep the editor's useful editing controls without loading unused generic completion and lint UI.
+const editorSetup = [
+  lineNumbers(),
+  highlightActiveLineGutter(),
+  highlightSpecialChars(),
+  history(),
+  foldGutter(),
+  drawSelection(),
+  dropCursor(),
+  EditorState.allowMultipleSelections.of(true),
+  indentOnInput(),
+  syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+  bracketMatching(),
+  closeBrackets(),
+  rectangularSelection(),
+  crosshairCursor(),
+  highlightActiveLine(),
+  highlightSelectionMatches(),
+  keymap.of([
+    ...closeBracketsKeymap,
+    ...defaultKeymap,
+    ...searchKeymap,
+    ...historyKeymap,
+    ...foldKeymap,
+  ]),
+]
 export default function CodeEditor({
   value,
   onChange,
@@ -127,7 +178,7 @@ export default function CodeEditor({
       parent: parent.current,
       doc: value,
       extensions: [
-        basicSetup,
+        editorSetup,
         problems,
         javascript(),
         theme,

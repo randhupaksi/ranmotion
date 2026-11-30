@@ -2,8 +2,7 @@ import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-// The branded loader stays up for at least two seconds, then fades out. Axe reads its text through
-// the half-transparent overlay as low contrast, so accessibility scans wait until it has left.
+// Axe can read the loader through its fading overlay as low contrast, so scans wait until it leaves.
 async function loaderGone(page: Page) {
   await expect(page.locator('#initial-loader')).toHaveCount(0, { timeout: 15_000 })
 }
@@ -167,6 +166,7 @@ for (const width of [1440, 390]) {
       await page.goto(path)
       await expect(page.locator('h1')).toBeVisible()
       await loaderGone(page)
+      if (path === '/learn/to') await page.locator('.deferred-motion-lab').scrollIntoViewIfNeeded()
       if (path === '/learn/to' || path === '/playground' || path === '/challenges/to')
         await expect(page.locator('.cm-content')).toBeVisible()
       if (path.includes('foundations') || path.includes('blueprint'))
@@ -263,7 +263,28 @@ test('dropdowns work from the keyboard and inside the settings dialog', async ({
   await expect(page).not.toHaveURL(/example=to$/)
 
   await page.getByRole('button', { name: 'Pengaturan belajar', exact: true }).click()
-  await page.getByRole('combobox', { name: 'Bahasa materi', exact: true }).click()
-  await page.getByRole('option', { name: 'English', exact: true }).click()
+  const languagePicker = page.getByRole('combobox', { name: 'Bahasa materi', exact: true })
+  if (await languagePicker.evaluate(element => element instanceof HTMLSelectElement)) {
+    await languagePicker.selectOption('en')
+  } else {
+    await languagePicker.click()
+    await page.getByRole('option', { name: 'English', exact: true }).click()
+  }
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+})
+
+test('lesson editor waits near the viewport and loads from the challenge link', async ({
+  page,
+}) => {
+  await page.goto('/learn/to')
+  await expect(page.getByRole('status', { name: 'Editor siap saat kamu mendekat' })).toBeVisible()
+  await expect(page.locator('.cm-editor')).toHaveCount(0)
+
+  await page
+    .getByRole('status', { name: 'Editor siap saat kamu mendekat' })
+    .scrollIntoViewIfNeeded()
+  await expect(page.locator('.cm-editor')).toBeVisible()
+
+  await page.goto('/learn/to#challenge')
+  await expect(page.locator('.cm-editor')).toBeVisible()
 })

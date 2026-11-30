@@ -5,9 +5,8 @@ import SiteLayout from './components/SiteLayout'
 import ErrorBoundary from './components/ErrorBoundary'
 import { RouteSkeleton } from './components/LoadingSkeleton'
 import HomePage from './pages/HomePage'
-// The branded loader on first load stays up for at least this long. Route changes after that
-// show their skeleton only for as long as the page chunk actually takes to load.
-const BOOT_LOADER_MIN_MS = 2000
+// Keep a brief branded intro without delaying the app once its first route has rendered.
+const BOOT_LOADER_MIN_MS = 320
 
 const LearnPage = lazy(() => import('./pages/LearnPage'))
 const LessonPage = lazy(() => import('./pages/LessonPage'))
@@ -25,7 +24,8 @@ function DismissInitialLoader() {
 
     const startedAt = Number(loader.getAttribute('data-started-at'))
     const elapsed = Number.isFinite(startedAt) ? performance.now() - startedAt : 0
-    const wait = Math.max(0, BOOT_LOADER_MIN_MS - elapsed)
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const wait = prefersReducedMotion ? 0 : Math.max(0, BOOT_LOADER_MIN_MS - elapsed)
     let removeTimeout = 0
     const readyTimeout = window.setTimeout(() => {
       loader.classList.add('is-ready')

@@ -31,6 +31,8 @@ function sandboxRuntime(locateError: typeof userCodeLocation) {
   let contexts = 0
   let media = 0
   let lastStatus = ''
+  let lastProgress = -1
+  let lastPaused: boolean | null = null
   const records: {
     target: string
     method: string
@@ -294,29 +296,35 @@ function sandboxRuntime(locateError: typeof userCodeLocation) {
           const progress =
             manualProgress ??
             (trigger ? trigger.progress : animation ? animation.totalProgress() : 0)
-          post('state', {
-            progress: Math.max(0, Math.min(1, progress)),
-            paused: trigger ? transportPaused : top.every(t => t.paused() || !t.isActive()),
-          })
+          const boundedProgress = Math.max(0, Math.min(1, progress))
+          const paused = trigger ? transportPaused : top.every(t => t.paused() || !t.isActive())
+          if (
+            lastProgress < 0 ||
+            Math.abs(boundedProgress - lastProgress) >= 0.005 ||
+            paused !== lastPaused
+          ) {
+            post('state', { progress: boundedProgress, paused })
+            lastProgress = boundedProgress
+            lastPaused = paused
+          }
           const transport = document.querySelector('.canvas-transport')
           if (transport) {
-            const paused = top.every(t => t.paused() || !t.isActive())
-            transport.textContent =
-              config.locale === 'id'
-                ? reduced
-                  ? 'Lihat hasil'
-                  : paused
-                    ? progress >= 0.999
-                      ? 'Ulangi'
-                      : 'Putar'
-                    : 'Jeda'
-                : reduced
-                  ? 'Show result'
-                  : paused
-                    ? progress >= 0.999
-                      ? 'Replay'
-                      : 'Play'
-                    : 'Pause'
+            const label = reduced
+              ? config.locale === 'id'
+                ? 'Lihat hasil'
+                : 'Show result'
+              : paused
+                ? boundedProgress >= 0.999
+                  ? config.locale === 'id'
+                    ? 'Ulangi'
+                    : 'Replay'
+                  : config.locale === 'id'
+                    ? 'Putar'
+                    : 'Play'
+                : config.locale === 'id'
+                  ? 'Jeda'
+                  : 'Pause'
+            if (transport.textContent !== label) transport.textContent = label
           }
         }, 90)
       } catch (error) {

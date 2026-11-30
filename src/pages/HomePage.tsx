@@ -3,13 +3,18 @@ import { Link } from 'react-router-dom'
 import { lazy, Suspense, useEffect } from 'react'
 import { useApp } from '../app/AppProvider'
 import { SectionLoadingSkeleton } from '../components/LoadingSkeleton'
-import { lessons, modules, nextRecommended } from '../data/curriculum'
+import {
+  lessonSummaries,
+  modules,
+  nextRecommendedSummary,
+  totalLessonCount,
+} from '../data/curriculumIndex'
 const HomeDemo = lazy(() => import('../components/HomeDemo'))
 
 export default function HomePage() {
   const { c, text, completed, lastLesson, reducedMotion } = useApp()
-  const next = nextRecommended(completed, lastLesson)
-  const allDone = lessons.every(lesson => completed.includes(lesson.id))
+  const next = nextRecommendedSummary(completed, lastLesson)
+  const allDone = lessonSummaries.every(lesson => completed.includes(lesson.id))
   useEffect(() => {
     document.title = c('RanMotion - Pahami animasi.', 'RanMotion - Understand animation.')
   }, [c])
@@ -125,7 +130,7 @@ export default function HomePage() {
         </span>
         <div>
           <strong>
-            {lessons.length}
+            {totalLessonCount}
             <i>×</i>
           </strong>
           <span>{c('eksperimen terpandu', 'guided experiments')}</span>
@@ -176,7 +181,7 @@ export default function HomePage() {
                 <p>{m.topics}</p>
               </div>
               <span className="module-count">
-                {lessons.filter(l => l.module === m.number).length} {c('STUDI', 'STUDIES')}
+                {lessonSummaries.filter(l => l.module === m.number).length} {c('STUDI', 'STUDIES')}
               </span>
               <ArrowUpRight size={17} />
             </Link>

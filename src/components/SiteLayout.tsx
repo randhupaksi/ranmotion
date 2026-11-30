@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   BookOpen,
@@ -16,13 +16,19 @@ import {
 } from 'lucide-react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useApp } from '../app/AppProvider'
-import { lessons, modules, nextRecommended } from '../data/curriculum'
+import {
+  lessonSummaries,
+  modules,
+  nextRecommendedSummary,
+  totalLessonCount,
+} from '../data/curriculumIndex'
 import Brand from './Brand'
 import { RouteSkeleton } from './LoadingSkeleton'
 import Dialog from './Dialog'
 import FeedbackState from './FeedbackState'
 import RouteExperience from './RouteExperience'
-import SelectField from './SelectField'
+
+const SelectField = lazy(() => import('./SelectField'))
 
 const navigation = [
   { href: '/', id: 'Beranda', en: 'Home', icon: House },
@@ -84,17 +90,24 @@ export default function SiteLayout() {
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
   }, [])
-  const matching = lessons
-    .filter(l =>
-      `${text(l.title)} ${l.title.en} ${l.concept} ${text(l.description)}`
-        .toLowerCase()
-        .includes(query.toLowerCase().trim()),
-    )
-    .slice(0, 8)
-  const doneCount = lessons.filter(lesson => completed.includes(lesson.id)).length
-  const progressPercent = Math.round((doneCount / lessons.length) * 100)
-  const allLessonsDone = doneCount === lessons.length
-  const nextLesson = nextRecommended(completed, lastLesson)
+  const matching = useMemo(() => {
+    if (!searchOpen) return []
+    const needle = query.toLowerCase().trim()
+    return lessonSummaries
+      .filter(lesson =>
+        `${lesson.title.id} ${lesson.title.en} ${lesson.concept} ${lesson.description.id} ${lesson.description.en}`
+          .toLowerCase()
+          .includes(needle),
+      )
+      .slice(0, 8)
+  }, [query, searchOpen])
+  const doneCount = useMemo(() => {
+    const doneIds = new Set(completed)
+    return lessonSummaries.reduce((count, lesson) => count + Number(doneIds.has(lesson.id)), 0)
+  }, [completed])
+  const progressPercent = Math.round((doneCount / totalLessonCount) * 100)
+  const allLessonsDone = doneCount === totalLessonCount
+  const nextLesson = nextRecommendedSummary(completed, lastLesson)
   const nextLessonTitle = text(nextLesson.title)
   return (
     <>
@@ -226,7 +239,7 @@ export default function SiteLayout() {
                     : c('LANGKAH BERIKUTNYA', 'YOUR NEXT STEP')}
               </p>
               <span className="footer-next__count">
-                {String(doneCount).padStart(2, '0')} / {lessons.length}
+                {String(doneCount).padStart(2, '0')} / {totalLessonCount}
               </span>
             </div>
             <div
@@ -234,11 +247,11 @@ export default function SiteLayout() {
               role="progressbar"
               aria-label={c('Kemajuan belajar', 'Learning progress')}
               aria-valuemin={0}
-              aria-valuemax={lessons.length}
+              aria-valuemax={totalLessonCount}
               aria-valuenow={doneCount}
               aria-valuetext={c(
-                `${doneCount} dari ${lessons.length} pelajaran selesai`,
-                `${doneCount} of ${lessons.length} lessons complete`,
+                `${doneCount} dari ${totalLessonCount} pelajaran selesai`,
+                `${doneCount} of ${totalLessonCount} lessons complete`,
               )}
             >
               <span style={{ width: `${progressPercent}%` }} />
@@ -434,16 +447,32 @@ export default function SiteLayout() {
               )}
             </p>
           </div>
-          <SelectField
-            value={locale}
-            onValueChange={value => setLocale(value as 'id' | 'en')}
-            label={c('Bahasa materi', 'Learning language')}
-            align="end"
-            options={[
-              { value: 'id', label: 'Indonesia' },
-              { value: 'en', label: 'English' },
-            ]}
-          />
+          {settingsOpen && (
+            <Suspense
+              fallback={
+                <select
+                  className="select-trigger"
+                  value={locale}
+                  aria-label={c('Bahasa materi', 'Learning language')}
+                  onChange={event => setLocale(event.currentTarget.value as 'id' | 'en')}
+                >
+                  <option value="id">Indonesia</option>
+                  <option value="en">English</option>
+                </select>
+              }
+            >
+              <SelectField
+                value={locale}
+                onValueChange={value => setLocale(value as 'id' | 'en')}
+                label={c('Bahasa materi', 'Learning language')}
+                align="end"
+                options={[
+                  { value: 'id', label: 'Indonesia' },
+                  { value: 'en', label: 'English' },
+                ]}
+              />
+            </Suspense>
+          )}
         </div>
         <div className="settings-progress">
           <ShieldCheck size={20} />
