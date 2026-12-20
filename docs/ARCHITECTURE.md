@@ -21,7 +21,7 @@ Browser
 | ------------------ | -------------------------------------------------------------------------------- | ------------------------ |
 | Application state  | Locale, user motion setting, validated progress, and browser-storage fallback    | `src/app/`               |
 | Shared UI          | Shell, navigation, dialogs, search, settings, home demo, error boundary          | `src/components/`        |
-| Curriculum         | Bilingual lesson copy, examples, lesson types, reference data                    | `src/data/`              |
+| Curriculum         | Full bilingual lesson content, examples, lesson types, and compact shell metadata | `src/data/`              |
 | Learning lab       | Editor, preview frame, generated preview document, diagnostics, challenge checks | `src/features/lab/`      |
 | Route composition  | Home, learning list/detail, playground, challenges, progress, reference          | `src/pages/`             |
 | Presentation       | Global tokens, responsive layouts, component and lab styles                      | `src/styles/`            |
@@ -44,10 +44,10 @@ All lessons are directly reachable. Suggested sequence guides a beginner but is 
 
 ## State and data flow
 
-The curriculum is static TypeScript data. A page looks up its lesson or example by a stable ID, renders localized copy, and requests or updates learner state through `AppProvider`.
+The curriculum is static TypeScript data. Learning routes use the full curriculum; Home and the shared shell use the compact `src/data/curriculumIndex.ts` summaries for lightweight navigation, recommendations, and search. `curriculum.test.ts` checks that this summary index stays aligned with the full curriculum. A page looks up its lesson or example by a stable ID, renders localized copy, and requests or updates learner state through `AppProvider`.
 
 ```text
-curriculum data + route parameter
+full curriculum or compact shell index + route
               ↓
            route page
               ↓

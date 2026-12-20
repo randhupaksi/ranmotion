@@ -6,7 +6,7 @@ RanMotion is an independent learning project in the Rancode family. It is not af
 
 ## Documentation
 
-The contributor and architecture documentation is organized in [docs/INDEX.md](docs/INDEX.md). It includes the learning model, design system, preview-runtime safety boundary, testing workflow, licensing and third-party notices, and the historical [UX and accessibility audit](docs/quality-audit.md).
+The contributor and architecture documentation is organized in [docs/INDEX.md](docs/INDEX.md). It includes the learning model, design system, preview-runtime safety boundary, testing workflow, licensing and third-party notices, and the [UX and accessibility audit](docs/quality-audit.md), which separates older run records from its latest source review.
 
 ## Run locally
 
@@ -94,7 +94,7 @@ npm run test:e2e:install
 npm run test:e2e
 ```
 
-The Playwright wrapper uses the ignored workspace-local `.playwright-browsers` directory. It reuses an existing RanMotion server on port 4173 or starts and closes its own direct Vite child process, avoiding Windows process-tree teardown problems. To test production output, run a built preview on port 4173 before starting the suite. E2E coverage includes both visual introductions, every practice example and challenge solution, progress and draft persistence, language switching, inline diagnostics, parent-storage isolation, timeline and scroll controls, reduced motion, search focus, route/anchor positioning, and horizontal overflow at 1440, 768, 390, and 320 pixels. Axe scans nine representative routes at desktop/mobile sizes plus dialog and error states. Results include incomplete findings for manual review; automated scans do not establish full accessibility conformance. Screenshot artifacts are written to ignored `.artifacts/`. See [the UX and accessibility audit](docs/quality-audit.md) for findings and verification scope.
+The Playwright wrapper uses the ignored workspace-local `.playwright-browsers` directory. It reuses an existing RanMotion server on port 4173 or starts and closes its own direct Vite child process, avoiding Windows process-tree teardown problems. To test production output, run a built preview on port 4173 before starting the suite. E2E coverage includes both visual introductions, every practice example and challenge solution, progress and draft persistence, language switching, inline diagnostics, parent-storage isolation, timeline and scroll controls, reduced motion, search focus, route/anchor positioning, and horizontal overflow at 1440, 768, 390, and 320 pixels. Axe scans ten representative routes at desktop/mobile sizes plus dialog and error states. Results include incomplete findings for manual review; automated scans do not establish full accessibility conformance. Screenshot artifacts are written to ignored `.artifacts/`. See [the UX and accessibility audit](docs/quality-audit.md) for findings and verification scope.
 
 `npm run format` formats the project with Prettier; `npm run format:check` checks formatting without changing files. `npm run lint` runs Oxlint. `npm test` runs Vitest; browser behavior is covered by the E2E suite.
 
@@ -106,7 +106,7 @@ VS Code workspaces recommend the Prettier extension and format supported files o
 
 ## CI/CD
 
-GitHub Actions runs the quality workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) for pull requests targeting `main`, pushes to `main`, and manual dispatch. It installs the lockfile dependencies with `npm ci`, checks Prettier formatting, runs Oxlint and curriculum integrity tests, type-checks and builds the production site, installs Chromium with its Linux dependencies, and runs the Playwright browser suite. The workflow uses read-only repository permission, cancels superseded runs, and retains browser diagnostics for seven days when E2E fails. It requires no GitHub secrets and does not deploy the site.
+GitHub Actions runs the quality workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) for pull requests targeting `main`, pushes to `main`, and manual dispatch. It installs the lockfile dependencies with `npm ci`, checks Prettier formatting, runs Oxlint and the Vitest unit suite (curriculum invariants, progress/provider behavior, and diagnostics), type-checks and builds the production site, installs Chromium with its Linux dependencies, and runs the Playwright browser suite. The workflow uses read-only repository permission, cancels superseded runs, and retains browser diagnostics for seven days when E2E fails. It requires no GitHub secrets and does not deploy the site.
 
 For continuous deployment, connect `randhupaksi/ranmotion` to a Vercel project through Vercel Git Integration and set `main` as the production branch. Vercel can then create preview deployments for pull requests and deploy production from the configured production branch. This provider connection and branch setting live in the Vercel dashboard; repository files cannot create them. To ensure production promotion waits for CI, enable Vercel Deployment Checks or require the CI status before merging to `main`. See [Vercel Git deployments](https://vercel.com/docs/git) and [Vercel Deployment Checks](https://vercel.com/docs/deployment-checks).
 

@@ -57,7 +57,14 @@ Progress and settings are validated when read. Existing valid IDs are retained. 
 
 ## Recommendation rules
 
-The application uses a valid unfinished last lesson when possible. Otherwise it recommends the first unfinished lesson. If the curriculum is complete, the experience guides the learner into the playground. Keep this rule aligned across home, learning, and progress views.
+Home, Learning, and Progress use the same recommendation rule while presenting completion differently:
+
+- If there is a valid unfinished last lesson, it is the next recommendation.
+- Otherwise, the first unfinished lesson is recommended.
+- Home and Progress send a learner with every lesson complete to the playground.
+- The Learning page's completion link says “Revisit the basics” and opens the first lesson again.
+
+Keep these view-specific destinations aligned with `HomePage.tsx`, `LearnPage.tsx`, and `ProgressPage.tsx` when changing recommendation behavior.
 
 Challenges have their own recommendation: the first unfinished challenge in curriculum order, shown on the challenge board. Challenge pages do not record a last lesson, so practising challenges cannot move the lesson recommendation.
 

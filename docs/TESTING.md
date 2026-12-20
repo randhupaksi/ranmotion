@@ -22,7 +22,7 @@ npm run test:e2e
 | -------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Prettier and Oxlint  | Formatting and lightweight source issues                                                | Any code or content-module edit                                      |
 | TypeScript and build | Broken imports, type contracts, route composition, production bundle failures           | Any TypeScript or route edit                                         |
-| Vitest               | Curriculum integrity and focused logic contracts                                        | Lesson data, recommendation, validation, parsing, or utility changes |
+| Vitest               | Curriculum integrity/recommendations, AppProvider progress rules, and editor diagnostics | Lesson data, recommendation, persistence rules, validation, or parsing changes |
 | Playwright           | Real routing, storage, iframe interaction, playback, challenge, and responsive behavior | User-flow, preview, persistence, navigation, or layout changes       |
 | Axe in Playwright    | Detectable accessibility regressions                                                    | Semantic, dialog, focus, control, or layout changes                  |
 | Manual review        | Meaning, motion comfort, editor recovery, and visual hierarchy                          | Any learner-facing change                                            |
